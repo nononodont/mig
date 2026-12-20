@@ -184,11 +184,51 @@
       opacity: 1;
     }
 
+    .social-link:active {
+      color: #878644;
+      opacity: 1;
+    }
+
     .social-link svg {
       width: 8px;
       height: 8px;
       display: block;
       transition: transform 0.2s ease;
+    }
+
+    .social-link ellipse {
+      transition: fill 0.2s ease;
+    }
+
+    .social-link:hover svg,
+    .social-link:active svg {
+      transform: scale(1.28);
+    }
+
+    .social-link:hover ellipse,
+    .social-link:active ellipse {
+      fill: #878644;
+    }
+
+    /* Les 10 points du logo */
+    #dots-svg {
+      width: min(84vw, 390px);
+      height: auto;
+      overflow: visible;
+      display: block;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dot-hit {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .logo-dot {
+      pointer-events: none;
+      transition: fill 0.35s ease;
     }
 
     .social-link svg ellipse {
@@ -421,15 +461,16 @@
         hit.setAttribute('cy', d.y);
         hit.setAttribute('r', '13');
         hit.setAttribute('fill', 'transparent');
-        hit.style.cursor = 'pointer';
+        hit.setAttribute('class', 'dot-hit');
 
         const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
         el.setAttribute('cx', d.x);
         el.setAttribute('cy', d.y);
+        el.setAttribute('rx', d.rx);
+        el.setAttribute('ry', d.ry);
         el.setAttribute('fill', INK_COLOR);
+        el.setAttribute('class', 'logo-dot');
         el.setAttribute('transform', `rotate(${d.rot} ${d.x} ${d.y})`);
-        el.style.pointerEvents = 'none';
-        el.style.transition = 'fill 0.25s ease';
 
         const state = {
           el,
@@ -446,7 +487,8 @@
           jx: 0,
           jy: 0,
           jRot: 0,
-          colorTimer: null
+          isHovered: false,
+          flashTimeout: null
         };
 
         function nudgeDot() {
@@ -458,37 +500,47 @@
           state.pulse = 0.7 + Math.random() * 0.5;
         }
 
-        function activateColor() {
-          clearTimeout(state.colorTimer);
-          el.classList.add('is-active');
-        }
-
-        function deactivateColor(delay = 0) {
-          clearTimeout(state.colorTimer);
-          if (delay > 0) {
-            state.colorTimer = setTimeout(() => el.classList.remove('is-active'), delay);
-          } else {
-            el.classList.remove('is-active');
+        function flashGreen() {
+          el.setAttribute('fill', '#878644');
+          if (state.flashTimeout) {
+            clearTimeout(state.flashTimeout);
           }
+          state.flashTimeout = setTimeout(() => {
+            state.flashTimeout = null;
+            if (!state.isHovered) {
+              el.setAttribute('fill', INK_COLOR);
+            }
+          }, 900);
         }
 
-        hit.addEventListener('pointerenter', () => {
-          activateColor();
+        hit.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse') {
+            state.isHovered = true;
+            el.setAttribute('fill', '#878644');
+          }
           nudgeDot();
         });
-        hit.addEventListener('pointerleave', () => {
-          deactivateColor(180);
+
+        hit.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'mouse') {
+            state.isHovered = false;
+            if (!state.flashTimeout) {
+              el.setAttribute('fill', INK_COLOR);
+            }
+          }
         });
+
         hit.addEventListener('pointerdown', () => {
           nudgeDot();
-          el.setAttribute('fill', HOVER_COLOR);
+          flashGreen();
         });
-        hit.addEventListener('pointerenter', () => {
-          nudgeDot();
-          el.setAttribute('fill', HOVER_COLOR);
-        });
-        hit.addEventListener('pointerleave', () => {
-          el.setAttribute('fill', INK_COLOR);
+
+        hit.addEventListener('touchstart', () => {
+          flashGreen();
+        }, { passive: true });
+
+        hit.addEventListener('click', () => {
+          flashGreen();
         });
 
         logoDotsGroup.appendChild(hit);
